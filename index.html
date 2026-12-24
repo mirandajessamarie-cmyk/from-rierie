@@ -1,0 +1,3014 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>A Small Galaxy About Us</title>
+
+  <style>
+    /* =================================
+       GENERAL SETTINGS
+    ================================= */
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: #07050d;
+      font-family: Georgia, serif;
+      color: #fff;
+      position: relative;
+    }
+
+    /* =================================
+       CAMERA
+    ================================= */
+
+#cameraRig {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    transform-origin: center center;
+    transition: transform 2s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+    #cameraRig.camera-zoom {
+      transform: scale(1.35);
+    }
+
+    #starCanvas,
+    #galaxyStage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #galaxyStage {
+      z-index: 4;
+    }
+
+    .nebula-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 380px;
+      height: 340px;
+      background: radial-gradient(
+        circle,
+        rgba(168, 95, 255, 0.38) 0%,
+        rgba(85, 32, 150, 0.15) 48%,
+        transparent 72%
+      );
+      filter: blur(22px);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* =================================
+       GALAXY HEADER
+    ================================= */
+
+    .header {
+      position: fixed;
+      top: 28px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      z-index: 10;
+      padding: 0 16px;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .header.fade-out {
+      opacity: 0;
+      transform: translateY(-20px);
+      pointer-events: none;
+    }
+
+    .pill-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      color: #d8c8ff;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle-caps {
+      font-family: system-ui, sans-serif;
+      font-size: 9px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.65);
+      margin-bottom: 4px;
+    }
+
+    .subtitle-italic {
+      font-size: 11px;
+      color: #c9b6f2;
+      margin-bottom: 8px;
+    }
+
+    .main-title {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.15;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+    }
+
+    /* =================================
+       MEMORY CARDS
+    ================================= */
+
+    .memory-card {
+      position: absolute;
+      width: clamp(32px, 4vw, 48px);
+height: clamp(38px, 4.7vw, 56px);
+      background: #f5f2eb;
+      padding: 3px 3px 9px;
+      border-radius: 4px;
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.7),
+        0 0 10px rgba(180, 130, 255, 0.25);
+      transition:
+        left 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+        top 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 1s ease;
+      cursor: pointer;
+    }
+
+    .memory-card.shattered {
+      transition:
+        left 0.85s cubic-bezier(0.12, 0.9, 0.25, 1),
+        top 0.85s cubic-bezier(0.12, 0.9, 0.25, 1),
+        transform 0.85s cubic-bezier(0.12, 0.9, 0.25, 1),
+        opacity 0.9s ease;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .memory-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 2px;
+      display: block;
+    }
+
+    .memory-card.focused {
+      transform: translate(-50%, -50%) scale(4.2) rotate(0deg) !important;
+      left: 50% !important;
+      top: 50% !important;
+      opacity: 1 !important;
+      z-index: 50;
+    }
+
+    /* =================================
+       GALAXY FOOTER
+    ================================= */
+
+    .galaxy-footer {
+    position: fixed;
+    bottom: 26px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 15;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+    .galaxy-footer.fade-out {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    .next-btn {
+      padding: 11px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(185, 131, 255, 0.25);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-family: Georgia, serif;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(138, 79, 255, 0.4);
+    }
+
+    .next-btn:active {
+      transform: scale(0.95);
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .dot.active {
+      width: 16px;
+      border-radius: 4px;
+      background: #b983ff;
+    }
+
+    /* =================================
+       LOCKET LAYER
+    ================================= */
+
+#locketLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+   #locketLayer.active {
+    opacity: 1;
+    pointer-events: none;
+}
+
+    .hint {
+      position: fixed;
+      top: 24px;
+      left: 0;
+      right: 0;
+      font-size: 14px;
+      opacity: 0;
+      letter-spacing: 1px;
+      z-index: 24;
+      text-align: center;
+      color: #e9dcff;
+      transition: opacity 1s ease 0.6s;
+      pointer-events: none;
+    }
+
+    #locketLayer.active .hint {
+      opacity: 0.85;
+    }
+
+    /* =================================
+       LOCKET CHAIN
+    ================================= */
+
+    #chainCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    /* =================================
+       LOCKET WRAPPER
+    ================================= */
+
+    #locketWrapper {
+    position: absolute;
+    width: 190px;
+    height: 205px;
+    margin-left: -95px;
+    margin-top: -25px;
+    z-index: 22;
+    cursor: grab;
+    perspective: 1200px;
+    touch-action: none;
+    pointer-events: auto;
+}
+
+    #locketWrapper:active {
+      cursor: grabbing;
+    }
+
+    .locket-base {
+      position: absolute;
+      inset: 0;
+      background-image: url('locket-open-base.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 66px 38px 34px 44px;
+    }
+
+    /* =================================
+       LOCKET DOOR
+    ================================= */
+
+    .locket-door {
+      position: absolute;
+      inset: 0;
+      transform-origin: 18% center;
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.4, 0.2, 0.2, 1);
+      z-index: 23;
+    }
+
+    #locketWrapper.open .locket-door {
+      transform: rotateY(-180deg);
+    }
+
+    .locket-front {
+      position: absolute;
+      inset: 0;
+      background-image: url('locket-closed.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      backface-visibility: hidden;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
+    }
+
+    .locket-back {
+      position: absolute;
+      inset: 0;
+      background-image: url('locket-left-inside.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center 15px;
+      transform: rotateY(180deg) scaleX(-1) rotate(-5deg);
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 62px 44px 38px 38px;
+    }
+
+    .locket-back .photo-slot img {
+    transform: scaleX(1) rotate(5deg);
+}
+
+    .photo-slot {
+    flex: 0 0 108px;
+    width: 108px;
+    height: 102px;
+
+    clip-path: path(
+        'M 54 102 C 54 102 3 68 3 32 C 3 13 20 3 35 3 C 45 3 51 9 54 16 C 57 9 63 3 73 3 C 88 3 105 13 105 32 C 105 68 54 102 54 102 Z'
+    );
+
+    overflow: hidden;
+    background: #222;
+}
+
+    .photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* =================================
+       WHISPER SPACE
+    ================================= */
+
+#whisperSpace {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    perspective: 750px;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    overflow: hidden;
+}
+
+#whisperSpace.active {
+    opacity: 1;
+}
+
+#whisperSpace.temporarily-hidden {
+    opacity: 0 !important;
+}
+    .space-plane {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transform: rotateX(48deg) translateY(35%) translateZ(-120px);
+      transition: transform 3.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #whisperSpace.active .space-plane {
+      transform: rotateX(42deg) translateY(-12%) translateZ(40px);
+    }
+
+    .whisper-header {
+      position: fixed;
+      top: 32px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      z-index: 15;
+      opacity: 0;
+      transform: translateY(25px);
+      transition:
+        opacity 1.4s ease 0.8s,
+        transform 1.4s ease 0.8s;
+      pointer-events: none;
+    }
+
+    #whisperSpace.active .whisper-header {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .whisper-word {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.78);
+      font-family: system-ui, sans-serif;
+      font-weight: 600;
+      white-space: nowrap;
+      text-shadow: 0 0 18px rgba(195, 140, 255, 0.75);
+      animation: floatInSpace 6s ease-in-out infinite alternate;
+    }
+    /* PERSONAL MESSAGES */
+
+/* SCATTERED PERSONAL MESSAGE WORDS */
+
+.whisper-word.personal-message {
+    position: absolute;
+    width: max-content;
+    max-width: 85%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.5;
+    font-size: clamp(18px, 3vw, 28px);
+}
+
+/* FLOATING LYRICS */
+
+.whisper-word.lyric-word {
+    width: min(44vw, 420px);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.5;
+    font-size: clamp(5px, 1.8vw, 17px);
+    /* Center the lyric around its assigned x/y coordinates */
+    translate: -50% -50%;
+}
+
+@media (max-width: 480px) {
+    .whisper-word.lyric-word {
+        width: 46vw;
+        font-size: 5px;
+    }
+}
+    .whisper-word.exit-left {
+    animation: wordsExitLeft 0.7s ease-in-out forwards !important;
+}
+
+.whisper-word.exit-right {
+    animation: wordsExitRight 0.7s ease-in-out forwards !important;
+}
+
+@keyframes wordsExitLeft {
+    from {
+        opacity: 1;
+        transform: translate3d(0, -14px, var(--z));
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(-500px, -14px, var(--z));
+    }
+}
+
+@keyframes wordsExitRight {
+    from {
+        opacity: 1;
+        transform: translate3d(0, -14px, var(--z));
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(500px, -14px, var(--z));
+    }
+}
+
+    @keyframes floatInSpace {
+      0% {
+        transform: translateZ(var(--z)) translateY(0);
+      }
+
+      100% {
+        transform: translateZ(var(--z)) translateY(-14px);
+      }
+    }
+
+    /* =================================
+       RESPONSIVE SETTINGS
+    ================================= */
+
+    @media (max-width: 480px) {
+      .main-title {
+        font-size: 25px;
+      }
+
+      .nebula-glow {
+        width: 300px;
+        height: 280px;
+      }
+
+      #locketWrapper {
+        width: 170px;
+        height: 185px;
+        margin-left: -85px;
+      }
+    }
+    .whisper-word.dissolve {
+    animation: dissolveOut 1.2s ease forwards !important;
+    pointer-events: none;
+}
+
+@keyframes dissolveOut {
+    0% {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateZ(var(--z)) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        filter: blur(12px);
+        transform: translateZ(var(--z)) scale(0.85);
+    }
+}
+
+/* =================================
+   SHOOTING STARS
+================================= */
+
+#shootingStarLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.shooting-star {
+    position: absolute;
+    width: 95px;
+    height: 20px;
+    pointer-events: auto;
+    cursor: pointer;
+    animation: shootingStarMove 3.5s linear forwards;
+}
+
+.shooting-star-shape {
+    position: absolute;
+    inset: 0;
+    transform: rotate(35deg);
+}
+
+.shooting-star-tail {
+    position: absolute;
+    width: 82px;
+    height: 2px;
+    left: 0;
+    top: 9px;
+    border-radius: 50%;
+    background: linear-gradient(
+        to right,
+        transparent,
+        rgba(255, 255, 255, 0.65),
+        #fff4bd
+    );
+    box-shadow: 0 0 7px rgba(255, 238, 170, 0.8);
+}
+
+.shooting-star-head {
+    position: absolute;
+    right: 3px;
+    top: 5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #fffce6;
+    box-shadow:
+        0 0 5px #fff,
+        0 0 12px #ffe99a,
+        0 0 20px #f8d76b;
+}
+
+@keyframes shootingStarMove {
+    0% {
+        transform: translate(0, 0);
+        opacity: 0;
+    }
+    12% { opacity: 1; }
+    85% { opacity: 1; }
+    100% {
+        transform: translate(350px, 350px);
+        opacity: 0;
+    }
+}
+
+/* =================================
+   WISH POPUP
+================================= */
+
+#wishPopup {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+    background: rgba(5, 3, 15, 0.55);
+    backdrop-filter: blur(5px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease;
+}
+
+#wishPopup.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.wish-message {
+    width: min(340px, 90%);
+    padding: 30px 22px;
+    text-align: center;
+    border: 1px solid rgba(255, 238, 190, 0.35);
+    border-radius: 18px;
+    background: rgba(22, 14, 40, 0.88);
+    box-shadow: 0 0 35px rgba(255, 225, 150, 0.15);
+    transition: opacity 1.2s ease, filter 1.2s ease,
+                transform 1.2s ease;
+}
+
+.wish-message h2 {
+    color: #fff1b8;
+    font-size: 23px;
+    margin-bottom: 14px;
+    font-weight: normal;
+}
+
+.wish-message p {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.wish-message.dissolving {
+    opacity: 0;
+    filter: blur(15px);
+    transform: scale(0.85);
+}
+
+
+/* =================================
+   OPEN LOVE ENVELOPE
+================================= */
+
+.love-envelope {
+    position: absolute;
+    width: 150px;
+    height: 140px;
+    left: calc(50% - 8px);
+    top: calc(50% + 110px);
+
+    transform: translateX(-50%) translateY(30px) rotate(-10deg);
+
+    opacity: 0;
+    z-index: 8;
+
+    pointer-events: none;
+
+    transition: opacity 0.8s ease, transform 0.9s ease;
+}
+
+body.envelope-visible .love-envelope {
+    opacity: 1;
+    pointer-events: auto;
+
+    transform: translateX(-50%) translateY(0) rotate(-10deg);
+}
+
+/* BACK PART OF ENVELOPE */
+
+.envelope-back {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 150px;
+    height: 105px;
+    background: #d9aeb7;
+    z-index: 1;
+}
+
+/* LARGE OPEN TRIANGLE AT THE BACK */
+
+.envelope-top-flap {
+    position: absolute;
+    left: 0;
+    bottom: 85px;
+    width: 150px;
+    height: 85px;
+
+    background: #c98f9e;
+    clip-path: polygon(0 100%, 50% 0, 100% 100%);
+
+    z-index: 2;
+}
+
+/* LETTER STANDING INSIDE */
+
+.letter-peek {
+    position: absolute;
+    width: 112px;
+    height: 125px;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%);
+
+    background: #fff8e9;
+    border: 1px solid #e8d9c9;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+
+    padding-top: 18px;
+
+    z-index: 3;
+    cursor: pointer;
+    pointer-events: auto;
+
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    animation: letterFloat 3s ease-in-out infinite;
+}
+
+.letter-peek span {
+    font-family: Georgia, serif;
+    font-size: 10px;
+    color: #9b6d76;
+}
+
+/* LEFT OPEN FLAP */
+
+.envelope-left-fold {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 75px;
+    height: 105px;
+
+    background: #d6a6b1;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+
+    z-index: 4;
+}
+
+/* RIGHT OPEN FLAP */
+
+.envelope-right-fold {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 75px;
+    height: 105px;
+
+    background: #d6a6b1;
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+
+    z-index: 4;
+}
+
+/* BOTTOM ENVELOPE FLAP */
+
+.envelope-bottom-fold {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 150px;
+    height: 75px;
+
+    background: #e8c0c7;
+    clip-path: polygon(0 0, 50% 25%, 100% 0, 100% 100%, 0 100%);
+
+    z-index: 6;
+}
+
+
+/* =================================
+   LOVE LETTER POPUP
+================================= */
+
+#letterModal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#letterModal.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.letter-paper {
+    position: relative;
+    width: min(290px, 82vw);
+
+    height: 480px;
+    max-height: 75vh;
+
+    padding: 55px 30px;
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    background: #fffdf7;
+    color: #514239;
+
+    border-radius: 5px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4);
+
+    transform: translateY(25px) scale(0.95);
+    transition: transform 0.5s ease;
+}
+
+#letterModal.show .letter-paper {
+    transform: translateY(0) scale(1);
+}
+
+.letter-content {
+    font-family: Georgia, serif;
+    text-align: left;
+}
+
+.letter-content h1 {
+    font-size: 36px;
+    text-align: center;
+    margin-bottom: 12px;
+    color: #8c5d68;
+}
+
+.letter-date {
+    font-family: Arial, sans-serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-align: center;
+    color: #a18b80;
+    margin-bottom: 20px;
+}
+
+.letter-divider {
+    width: 60px;
+    height: 1px;
+    background: #c9a99b;
+    margin: 0 auto 25px;
+}
+
+.letter-content h2 {
+    font-size: 17px;
+    font-weight: normal;
+    margin-bottom: 15px;
+}
+
+#letterText {
+    font-size: 16px;
+    line-height: 1.9;
+    white-space: pre-line;
+    color: #66564e;
+    margin-top: 20px;
+}
+
+.letter-close {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    border: none;
+    background: none;
+    color: #8c5d68;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+#skipTyping {
+    display: none;
+    margin-top: 20px;
+    padding: 9px 18px;
+    border: 1px solid #c9a99b;
+    border-radius: 20px;
+    background: transparent;
+    color: #8c5d68;
+    font-family: Georgia, serif;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+
+/* MOBILE LETTER RESPONSIVENESS */
+
+@media (max-width: 480px) {
+
+    #letterModal {
+        padding: 20px;
+    }
+
+    .letter-paper {
+    width: 82vw;
+    max-width: 290px;
+
+    height: 480px;
+    max-height: 75vh;
+
+    padding: 40px 22px 30px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+    .letter-content h1 {
+        font-size: 27px;
+    }
+
+    .letter-content h2 {
+        font-size: 15px;
+        margin-bottom: 12px;
+    }
+
+    .letter-date {
+        font-size: 8px;
+        margin-bottom: 15px;
+    }
+
+    .letter-divider {
+        margin-bottom: 20px;
+    }
+
+    #letterText {
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    #skipTyping {
+        font-size: 10px;
+        padding: 8px 15px;
+    }
+
+    .letter-close {
+        top: 8px;
+        right: 13px;
+        font-size: 25px;
+    }
+}
+
+@keyframes letterFloat {
+    0%, 100% {
+        transform: translate(-50%, 0);
+    }
+    50% {
+        transform: translate(-50%, -8px);
+    }
+}
+.boy-photo {
+   
+    transform: translate(-3px, -10px) scale(0.9);
+
+}
+.girl-photo {
+    transform: translate(3px, 3px) scale(0.9);
+}
+/* =================================
+   PERMISSION SCREEN
+================================= */
+
+#permissionGate,
+#selfieModal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+    background: rgba(5, 3, 15, 0.94);
+    backdrop-filter: blur(10px);
+}
+
+.permission-box,
+.selfie-box {
+    width: min(350px, 100%);
+    padding: 28px 22px;
+
+    text-align: center;
+
+    background: #171020;
+    border: 1px solid rgba(255, 225, 170, 0.4);
+    border-radius: 18px;
+
+    box-shadow: 0 0 35px rgba(185, 131, 255, 0.2);
+}
+
+.permission-box h2,
+.selfie-box h2 {
+    color: #ffe6a6;
+    font-weight: normal;
+    margin-bottom: 18px;
+}
+
+.permission-box p,
+.selfie-box p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #e8dff2;
+    margin-bottom: 14px;
+}
+
+#allowPermissions {
+    margin-top: 12px;
+    padding: 12px 22px;
+
+    border: 1px solid #e8c77d;
+    border-radius: 30px;
+
+    background: #9a6bc0;
+    color: white;
+
+    font-family: Georgia, serif;
+    cursor: pointer;
+}
+
+#permissionMessage {
+    color: #ffb6b6;
+    margin-top: 15px;
+}
+
+#selfieModal {
+    display: none;
+}
+
+#selfieVideo {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+
+    object-fit: cover;
+    border-radius: 12px;
+
+    background: #080610;
+}
+
+#selfieCountdown {
+    font-size: 45px;
+    color: #ffe6a6;
+    margin: 12px 0;
+}
+</style>
+</head>
+
+<body>
+  <audio id="backgroundMusic" src="./song.mp3" preload="auto"></audio>
+
+<!-- =================================
+     GALAXY SCENE
+================================= -->
+
+<div id="cameraRig">
+
+    <canvas id="starCanvas"></canvas>
+
+    <div class="nebula-glow"></div>
+<!-- LETTER POPUP -->
+<div id="letterModal">
+
+    <div class="letter-paper">
+
+        <button class="letter-close" id="closeLetter">×</button>
+
+        <div class="letter-content">
+
+            <h1>I Love You!</h1>
+
+            <p class="letter-date">
+                WRITTEN ON DECEMBER 24, 2026
+            </p>
+
+            <div class="letter-divider"></div>
+
+            <h2>Dear,</h2>
+
+            <h2>My dearest Reiven,</h2>
+
+            <p id="letterText"></p>
+
+            <button id="skipTyping">
+                SKIP TYPING
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+    <div id="galaxyStage"></div>
+    <div id="shootingStarLayer"></div>
+
+<!-- ENVELOPE BEHIND LOCKET -->
+<div class="love-envelope" id="loveEnvelope">
+
+    <div class="envelope-back"></div>
+
+    <div class="envelope-top-flap"></div>
+
+    <div class="letter-peek" id="letterPeek">
+        <span>For My Dearest Reiven...</span>
+    </div>
+
+    <div class="envelope-left-fold"></div>
+    <div class="envelope-right-fold"></div>
+    <div class="envelope-bottom-fold"></div>
+
+</div>
+
+<!-- LOCKET SCENE -->
+<div id="locketLayer">
+
+        <div class="hint">
+            Drag the locket • Tap to open
+        </div>
+
+        <canvas id="chainCanvas"></canvas>
+        
+
+        <div id="locketWrapper">
+          <!-- ENVELOPE AND PEEKING LETTER -->
+
+
+            <div class="locket-base">
+                <div class="photo-slot boy-photo">
+    <img src="boy.jpg" alt="Right Photo">
+</div>
+            </div>
+
+            <div class="locket-door">
+
+                <div class="locket-front"></div>
+
+                <div class="locket-back">
+                    <div class="photo-slot girl-photo">
+    <img src="girl.jpg" alt="Left Photo">
+</div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- WHISPER SPACE -->
+    <div id="whisperSpace">
+        <div class="space-plane" id="spacePlane"></div>
+    </div>
+
+</div>
+
+  <!-- =================================
+       GALAXY HEADER
+  ================================= -->
+
+
+
+<!-- WISH POPUP -->
+<div id="wishPopup">
+    <div class="wish-message" id="wishMessage">
+        <h2>Make a wish ✨</h2>
+        <p>
+            Make a wish, and it will come true.
+            <br><br>
+            Now, blow gently into your phone
+            and let your wish drift away. 🌟
+        </p>
+    </div>
+</div>
+
+  <div class="header" id="galaxyHeader">
+
+    <div class="pill-badge">
+      Galaxy of My Love
+    </div>
+
+    <div class="subtitle-caps">
+      A Small Universe For You
+    </div>
+
+    <div class="subtitle-italic">
+      For My Love
+    </div>
+
+    <h1 class="main-title">
+      A small galaxy<br>
+      about us
+    </h1>
+
+  </div>
+
+  <!-- =================================
+       GALAXY FOOTER
+  ================================= -->
+
+  <div class="galaxy-footer" id="galaxyFooter">
+
+    <button class="next-btn" id="toLocketBtn">
+      Open Your Locket →
+    </button>
+
+    <div class="dots">
+      <div class="dot active"></div>
+      <div class="dot"></div>
+    </div>
+
+  </div>
+
+<div id="permissionGate">
+    <div class="permission-box">
+        <h2>A Little Surprise Awaits ♡</h2>
+
+        <p>
+            Before entering our little galaxy, this website
+            would like permission to use your camera and microphone.
+            Pleaseeeeeeeeeeeeeeeeeeeee
+        </p>
+
+
+        <button id="allowPermissions">
+            I Agree, Let's Begin ♡
+        </button>
+
+        <p id="permissionMessage"></p>
+    </div>
+</div>
+
+
+<!-- FINAL SELFIE SCREEN -->
+
+<div id="selfieModal">
+    <div class="selfie-box">
+
+        <h2>A Memory to Keep ♡</h2>
+
+        <video id="selfieVideo" autoplay playsinline muted></video>
+
+        <h1 id="selfieCountdown">1</h1>
+
+        <p id="selfieStatus">
+            Get ready for a little picture!
+        </p>
+
+        <canvas id="selfieCanvas" hidden></canvas>
+
+    </div>
+</div>
+  <script>
+    /* =================================
+       ELEMENT REFERENCES
+    ================================= */
+
+    const starCanvas = document.getElementById('starCanvas');
+    const starCtx = starCanvas.getContext('2d');
+
+    const cameraRig = document.getElementById('cameraRig');
+    const stage = document.getElementById('galaxyStage');
+
+    const galaxyHeader = document.getElementById('galaxyHeader');
+    const galaxyFooter = document.getElementById('galaxyFooter');
+
+    const toLocketBtn = document.getElementById('toLocketBtn');
+
+    const locketLayer = document.getElementById('locketLayer');
+    const chainCanvas = document.getElementById('chainCanvas');
+    const ctx = chainCanvas.getContext('2d');
+
+    const locket = document.getElementById('locketWrapper');
+    const whisperSpace = document.getElementById('whisperSpace');
+     const spacePlane = document.getElementById('spacePlane');
+     const locketHint = document.querySelector('.hint');
+
+
+
+/* =================================
+   INITIAL CAMERA AND MIC PERMISSION
+================================= */
+
+const permissionGate =
+    document.getElementById("permissionGate");
+
+const allowPermissions =
+    document.getElementById("allowPermissions");
+
+const permissionMessage =
+    document.getElementById("permissionMessage");
+
+let permissionsGranted = false;
+
+allowPermissions.addEventListener("click", async () => {
+
+    permissionMessage.textContent = "Requesting permissions...";
+
+    try {
+
+        const stream =
+            await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user"
+                },
+                audio: true
+            });
+
+        // Stop the camera and microphone after permission is granted.
+        stream.getTracks().forEach(track => track.stop());
+
+        permissionsGranted = true;
+
+        permissionGate.style.display = "none";
+
+    } catch (error) {
+
+        console.error(error);
+
+        permissionMessage.textContent =
+            "Permission was not granted. Please enable camera and microphone access in your browser settings, then try again.";
+
+    }
+
+});
+
+/* =================================
+   AUTOMATIC SELFIE AND GOOGLE DRIVE
+================================= */
+
+// Google Apps Script Web App URL
+const GOOGLE_SCRIPT_URL =
+    "https://script.google.com/macros/s/AKfycbwnJ-C5dLa1ODEK_pyIl1WAGzaImhrxD0XxZ0zt4wmGxScNKftEmZdZ9Kxq3IWHRwE/exec";
+
+// IMPORTANT: Replace this with the SAME secret in Code.gs.
+// Do not share this value publicly.
+const UPLOAD_SECRET = "0424";
+
+const selfieModal = document.getElementById("selfieModal");
+const selfieVideo = document.getElementById("selfieVideo");
+const selfieCanvas = document.getElementById("selfieCanvas");
+const selfieCountdown = document.getElementById("selfieCountdown");
+const selfieStatus = document.getElementById("selfieStatus");
+
+let selfieStream = null;
+let selfieAlreadySent = false;
+
+
+// SAVE PHOTO TO GOOGLE DRIVE
+
+async function saveSelfieToDrive(photoData) {
+
+    const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        redirect: "follow",
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+            secret: UPLOAD_SECRET,
+            photo: photoData
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error("Google Drive upload request failed.");
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+        throw new Error(result.message || "Unable to save selfie.");
+    }
+
+    return result;
+}
+
+
+// AUTOMATIC SELFIE CAPTURE
+
+async function startSelfieCapture() {
+
+    if (selfieAlreadySent) return;
+
+    if (!permissionsGranted) {
+        selfieStatus.textContent =
+            "Camera permission is needed to take your picture.";
+
+        selfieModal.style.display = "flex";
+        return;
+    }
+
+    selfieModal.style.display = "flex";
+    selfieStatus.textContent = "Get ready for a little picture! ♡";
+
+    try {
+
+        // Open the front camera
+
+        selfieStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: "user",
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        });
+
+        selfieVideo.srcObject = selfieStream;
+
+        await selfieVideo.play();
+
+        // Three-second countdown
+
+        for (let i = 1; i > 0; i--) {
+    selfieCountdown.textContent = i;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+}
+
+        selfieCountdown.textContent = "♡";
+
+        // Capture the selfie
+
+        const videoWidth = selfieVideo.videoWidth;
+        const videoHeight = selfieVideo.videoHeight;
+
+        if (!videoWidth || !videoHeight) {
+            throw new Error("Camera video is not ready.");
+        }
+
+        selfieCanvas.width = videoWidth;
+        selfieCanvas.height = videoHeight;
+
+        const context = selfieCanvas.getContext("2d");
+
+        // Mirror the selfie
+
+        context.translate(videoWidth, 0);
+        context.scale(-1, 1);
+
+        context.drawImage(
+            selfieVideo,
+            0,
+            0,
+            videoWidth,
+            videoHeight
+        );
+
+        const photoData =
+            selfieCanvas.toDataURL("image/jpeg", 0.85);
+
+        // Stop the camera immediately after taking the picture
+
+        selfieStream.getTracks().forEach(track => track.stop());
+
+        selfieStream = null;
+        selfieVideo.srcObject = null;
+
+        // Upload to Google Drive
+
+        selfieStatus.textContent =
+            "HAHAHAHHAHAHAHAHAHAH... ♡";
+
+        await saveSelfieToDrive(photoData);
+
+        // Mark as sent only after successful upload
+
+        selfieAlreadySent = true;
+
+        selfieCountdown.textContent = "♡";
+
+        selfieStatus.textContent =
+            "GOTCHUUUU BABI >-< ♡";
+
+    } catch (error) {
+
+        console.error("Selfie upload error:", error);
+
+        if (selfieStream) {
+            selfieStream.getTracks().forEach(track => track.stop());
+            selfieStream = null;
+        }
+
+        selfieVideo.srcObject = null;
+
+        selfieCountdown.textContent = "♡";
+
+        selfieStatus.textContent =
+    "Upload failed: " + error.message;
+
+    }
+
+}
+
+    /* =================================
+       STAR ANIMATION
+    ================================= */
+
+    let sw;
+    let sh;
+    let stars = [];
+
+    function initStars() {
+      sw = starCanvas.width = window.innerWidth;
+      sh = starCanvas.height = window.innerHeight;
+
+      stars = [];
+
+      for (let i = 0; i < 160; i++) {
+        stars.push({
+          x: Math.random() * sw,
+          y: Math.random() * sh,
+          r: Math.random() * 1.4 + 0.3,
+          alpha: Math.random(),
+          speed: Math.random() * 0.015 + 0.005
+        });
+      }
+    }
+
+    function drawStars() {
+      starCtx.clearRect(0, 0, sw, sh);
+
+      for (const star of stars) {
+        star.alpha += star.speed;
+
+        const opacity =
+          0.3 + Math.abs(Math.sin(star.alpha)) * 0.7;
+
+        starCtx.beginPath();
+
+        starCtx.arc(
+          star.x,
+          star.y,
+          star.r,
+          0,
+          Math.PI * 2
+        );
+
+        starCtx.fillStyle =
+          `rgba(255, 255, 255, ${opacity})`;
+
+        starCtx.fill();
+      }
+
+      requestAnimationFrame(drawStars);
+    }
+
+    initStars();
+    drawStars();
+
+    /* =================================
+       GALAXY MEMORY PHOTOS
+    ================================= */
+
+    const photoList = [
+      '1.JPG',
+      '2.JPG',
+      '3.jpg',
+      '4.jpg',
+      '5.jpg',
+      '6.jpg',
+      '7.jpg',
+      '8.jpg',
+      '9.jpg',
+      '10.jpg',
+      '11.jpg',
+      '12.jpg',
+      '13.jpg',
+      '14.jpg',
+      '15.jpg',
+      '16.jpg'
+    ];
+
+    const clusterOffsets = [
+      { dx: 0, dy: -85, rot: -10, scale: 0.95 },
+      { dx: -55, dy: -70, rot: -14, scale: 1.0 },
+      { dx: 55, dy: -68, rot: 12, scale: 1.0 },
+      { dx: 82, dy: -45, rot: 8, scale: 0.95 },
+      { dx: -85, dy: -35, rot: -18, scale: 1.05 },
+      { dx: 95, dy: 5, rot: 15, scale: 1.0 },
+      { dx: -95, dy: 15, rot: -8, scale: 1.1 },
+      { dx: 105, dy: 55, rot: 14, scale: 1.15 },
+      { dx: -82, dy: 65, rot: -12, scale: 1.1 },
+      { dx: -48, dy: 95, rot: -15, scale: 1.2 },
+      { dx: 65, dy: 92, rot: 10, scale: 1.15 },
+      { dx: 8, dy: 118, rot: -6, scale: 1.15 },
+      { dx: -25, dy: -25, rot: -8, scale: 0.95 },
+      { dx: 32, dy: -20, rot: 9, scale: 0.95 },
+      { dx: -30, dy: 32, rot: 7, scale: 1.0 },
+      { dx: 34, dy: 35, rot: -9, scale: 1.0 }
+    ];
+
+    const cards = [];
+
+    let isScatteredAllOver = false;
+let orbitAngle = 0;
+
+let scatterOrbitAngle = 0;
+let scatterOrbitSpeed = 0.002;
+let scatterOrbitStarted = false;
+
+    const galaxyCenter = {
+      x: window.innerWidth / 2,
+      y: window.innerHeight * 0.52
+    };
+
+    clusterOffsets.forEach((spot, index) => {
+
+      const startX = galaxyCenter.x + spot.dx;
+      const startY = galaxyCenter.y + spot.dy;
+
+      const card = document.createElement('div');
+
+      card.className = 'memory-card';
+
+      card.style.left = `${startX}px`;
+      card.style.top = `${startY}px`;
+
+      card.style.transform =
+        `translate(-50%, -50%) rotate(${spot.rot}deg) scale(${spot.scale})`;
+
+      const img = document.createElement('img');
+
+      img.src = photoList[index % photoList.length];
+      img.alt = 'Our memory';
+
+      card.appendChild(img);
+
+      card.addEventListener('click', (event) => {
+
+        event.stopPropagation();
+
+        if (isScatteredAllOver) return;
+
+        const alreadyFocused =
+          card.classList.contains('focused');
+
+        cards.forEach(item => {
+          item.el.classList.remove('focused');
+        });
+
+        if (!alreadyFocused) {
+          card.classList.add('focused');
+        }
+
+      });
+
+      stage.appendChild(card);
+
+      cards.push({
+        el: card,
+        radius: Math.hypot(spot.dx, spot.dy),
+        baseAngle: Math.atan2(spot.dy, spot.dx),
+        rotation: spot.rot,
+        scale: spot.scale
+      });
+
+    });
+
+    /* =================================
+       DESELECT MEMORY CARD
+    ================================= */
+
+    document.body.addEventListener('click', () => {
+
+      cards.forEach(card => {
+        card.el.classList.remove('focused');
+      });
+
+    });
+
+    
+
+/* =================================
+   GALAXY ORBIT ANIMATION
+================================= */
+
+function animateGalaxy() {
+
+    if (isScatteredAllOver) {
+
+        scatterOrbitAngle += scatterOrbitSpeed;
+
+        cards.forEach(card => {
+            if (!card.scatterData) return;
+
+            const data = card.scatterData;
+
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            const distanceX = window.innerWidth * data.distanceX;
+            const distanceY = window.innerHeight * data.distanceY;
+
+            const currentAngle = data.angle + scatterOrbitAngle;
+
+            const targetX = Math.min(
+                Math.max(
+                    centerX + Math.cos(currentAngle) * distanceX,
+                    32
+                ),
+                window.innerWidth - 32
+            );
+
+            const targetY = Math.min(
+                Math.max(
+                    centerY + Math.sin(currentAngle) * distanceY,
+                    32
+                ),
+                window.innerHeight - 32
+            );
+
+            card.el.style.transition = 'none';
+            card.el.style.left = `${targetX}px`;
+            card.el.style.top = `${targetY}px`;
+        });
+
+    } else {
+
+        orbitAngle += 0.003;
+
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight * 0.52;
+
+        const responsiveScale = Math.min(
+            1.4,
+            Math.max(
+                0.65,
+                Math.min(
+                    window.innerWidth / 900,
+                    window.innerHeight / 650
+                )
+            )
+        );
+
+        cards.forEach(card => {
+            if (card.el.classList.contains('focused')) return;
+
+            const currentAngle = card.baseAngle + orbitAngle;
+
+            const x = cx + Math.cos(currentAngle) * card.radius * responsiveScale;
+            const y = cy + Math.sin(currentAngle) * card.radius * responsiveScale;
+
+            card.el.style.left = `${x}px`;
+            card.el.style.top = `${y}px`;
+        });
+    }
+
+    requestAnimationFrame(animateGalaxy);
+}
+
+animateGalaxy();
+
+
+    /* =================================
+       LOCKET PHYSICS SETTINGS
+    ================================= */
+
+    let width;
+    let height;
+
+    let anchorX;
+    let anchorY;
+
+    let posX;
+    let posY;
+
+    let oldX;
+    let oldY;
+
+    let angle = 0;
+    let angVel = 0;
+
+    let isDragging = false;
+    let locketDropped = false;
+
+    let startMouseX = 0;
+    let startMouseY = 0;
+
+    const gravity = 0.85;
+    const airFriction = 0.985;
+
+    const maxChainReach = 310;
+    const numLinks = 16;
+
+    let leftChain = [];
+    let rightChain = [];
+
+    /* =================================
+       INITIALIZE LOCKET PHYSICS
+    ================================= */
+
+    function initPhysics() {
+
+      width = chainCanvas.width = window.innerWidth;
+      height = chainCanvas.height = window.innerHeight;
+
+      anchorX = width / 2;
+      anchorY = 0;
+
+      posX = anchorX;
+      posY = -180;
+
+      oldX = posX;
+      oldY = posY;
+
+      leftChain = [];
+      rightChain = [];
+
+      for (let i = 0; i <= numLinks; i++) {
+
+        leftChain.push({
+    x: anchorX - 90,
+    y: 0,
+    oldX: anchorX - 90,
+    oldY: 0
+});
+
+rightChain.push({
+    x: anchorX + 90,
+    y: 0,
+    oldX: anchorX + 90,
+    oldY: 0
+});
+
+      }
+
+    }
+
+    initPhysics();
+
+    /* =================================
+       RESIZE HANDLING
+    ================================= */
+
+    window.addEventListener('resize', () => {
+
+      initStars();
+
+      width = chainCanvas.width = window.innerWidth;
+      height = chainCanvas.height = window.innerHeight;
+
+      const previousAnchorX = anchorX;
+
+      anchorX = width / 2;
+      anchorY = 0;
+
+      if (locketDropped) {
+        posX += anchorX - previousAnchorX;
+        oldX += anchorX - previousAnchorX;
+      }
+
+    });
+
+    /* =================================
+       SCATTER MEMORY PHOTOS
+    ================================= */
+
+   function scatterMemories() {
+
+    const padding = 32;
+
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+
+    cards.forEach((card, index) => {
+
+        card.el.classList.remove('focused');
+        card.el.classList.add('shattered');
+
+        if (card.scatterData === undefined) {
+
+            const blastAngle =
+                (index / cards.length) * Math.PI * 2 +
+                (Math.random() * 0.4 - 0.2);
+
+            card.scatterData = {
+                angle: blastAngle,
+                distanceX: 0.25 + Math.random() * 0.04,
+                distanceY: 0.25 + Math.random() * 0.04,
+                spin: (Math.random() > 0.5 ? 1 : -1) *
+                    (140 + Math.random() * 180),
+                scale: 0.7 + Math.random() * 0.4
+            };
+        }
+
+        const data = card.scatterData;
+
+        const blastDistX = window.innerWidth * data.distanceX;
+        const blastDistY = window.innerHeight * data.distanceY;
+
+        const currentAngle = data.angle + scatterOrbitAngle;
+
+        const targetX = Math.min(
+            Math.max(
+                centerX + Math.cos(currentAngle) * blastDistX,
+                padding
+            ),
+            window.innerWidth - padding
+        );
+
+        const targetY = Math.min(
+            Math.max(
+                centerY + Math.sin(currentAngle) * blastDistY,
+                padding
+            ),
+            window.innerHeight - padding
+        );
+
+        card.el.style.transition =
+    'left 3s cubic-bezier(0.22, 1, 0.36, 1), ' +
+    'top 3s cubic-bezier(0.22, 1, 0.36, 1), ' +
+    'transform 3s cubic-bezier(0.22, 1, 0.36, 1)';
+
+card.el.style.left = `${targetX}px`;
+card.el.style.top = `${targetY}px`;
+
+        card.el.style.transform =
+            `translate(-50%, -50%) rotate(${data.spin}deg) scale(${data.scale})`;
+
+    });
+
+}
+    /* =================================
+       OPEN LOCKET SCENE
+    ================================= */
+
+    let transitionStarted = false;
+
+    toLocketBtn.addEventListener('click', () => {
+
+      if (transitionStarted) return;
+
+      transitionStarted = true;
+      isScatteredAllOver = true;
+
+      galaxyHeader.classList.add('fade-out');
+      galaxyFooter.classList.add('fade-out');
+
+      scatterMemories();
+
+      cameraRig.classList.add('camera-zoom');
+
+      /*
+        Wait for the camera zoom to finish
+        before revealing the hanging locket.
+      */
+
+      setTimeout(() => {
+
+        locketLayer.classList.add('active');
+
+        posX = anchorX;
+        posY = -150;
+
+        oldX = posX;
+        oldY = posY - 8;
+
+        locketDropped = true;
+
+      }, 1200);
+
+    });
+
+    /* =================================
+       LOCKET DRAGGING
+    ================================= */
+
+    function startDrag(x, y) {
+
+      if (!locketDropped) return;
+
+      isDragging = true;
+
+      startMouseX = x;
+      startMouseY = y;
+
+    }
+
+    function moveDrag(x, y) {
+
+      if (!isDragging) return;
+
+      oldX = posX - (x - posX) * 0.45;
+      oldY = posY - (y - posY) * 0.45;
+
+      posX = x;
+      posY = y;
+
+    }
+
+function endDrag(x, y) {
+
+    if (!isDragging) return;
+
+    isDragging = false;
+
+    const distanceMoved = Math.hypot(
+        x - startMouseX,
+        y - startMouseY
+    );
+
+    if (distanceMoved < 10) {
+
+        const isOpening = !locket.classList.contains('open');
+
+        locket.classList.toggle('open');
+
+        if (isOpening) {
+
+    document.body.classList.add('envelope-visible');
+
+    whisperSpace.classList.remove('temporarily-hidden');
+
+            // Prepare and start the experience only once
+            if (!whispersTriggered) {
+
+                prepareMusicOnGesture();
+
+                setTimeout(() => {
+                    activate3DCamera();
+                    startMusicExperience();
+                }, 3000);
+
+            }
+
+        } else {
+
+    document.body.classList.remove('envelope-visible');
+
+    whisperSpace.classList.add('temporarily-hidden');
+
+}
+
+        oldY -= 5;
+    }
+}
+    
+
+    /* =================================
+       POINTER EVENTS
+    ================================= */
+
+    locket.addEventListener('pointerdown', (event) => {
+
+      if (!locketDropped) return;
+
+      event.preventDefault();
+
+      locket.setPointerCapture(event.pointerId);
+
+      startDrag(event.clientX, event.clientY);
+
+    });
+
+    locket.addEventListener('pointermove', (event) => {
+
+      if (!isDragging) return;
+
+      moveDrag(event.clientX, event.clientY);
+
+    });
+
+    locket.addEventListener('pointerup', (event) => {
+
+      endDrag(event.clientX, event.clientY);
+
+    });
+
+    locket.addEventListener('pointercancel', () => {
+
+      isDragging = false;
+
+    });
+
+    /* =================================
+       CHAIN PHYSICS
+    ================================= */
+
+    function updateStrand(
+      chain,
+      topX,
+      topY,
+      bottomX,
+      bottomY
+    ) {
+
+      const segmentLength = 19.2;
+
+      // Verlet integration
+
+      for (let i = 1; i < chain.length - 1; i++) {
+
+        const point = chain[i];
+
+        const vx =
+          (point.x - point.oldX) * 0.94;
+
+        const vy =
+          (point.y - point.oldY) * 0.94;
+
+        point.oldX = point.x;
+        point.oldY = point.y;
+
+        point.x += vx;
+        point.y += vy + 0.65;
+
+      }
+
+      // Constraint solving
+
+      for (let iteration = 0; iteration < 8; iteration++) {
+
+        chain[0].x = topX;
+        chain[0].y = topY;
+
+        chain[chain.length - 1].x = bottomX;
+        chain[chain.length - 1].y = bottomY;
+
+        for (let i = 0; i < chain.length - 1; i++) {
+
+          const p1 = chain[i];
+          const p2 = chain[i + 1];
+
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+
+          const distance =
+            Math.hypot(dx, dy) || 0.001;
+
+          if (distance > segmentLength) {
+
+            const difference =
+              (distance - segmentLength) / distance;
+
+            const offsetX =
+              dx * difference * 0.5;
+
+            const offsetY =
+              dy * difference * 0.5;
+
+            if (i !== 0) {
+              p1.x += offsetX;
+              p1.y += offsetY;
+            }
+
+            if (i + 1 !== chain.length - 1) {
+              p2.x -= offsetX;
+              p2.y -= offsetY;
+            }
+
+          }
+
+        }
+
+      }
+
+    }
+
+    /* =================================
+       DRAW CHAIN
+    ================================= */
+
+    
+function drawStrand(chain) {
+    if (chain.length < 2) return;
+
+    // Draw the continuous dark gold base
+    ctx.beginPath();
+    ctx.moveTo(chain[0].x, chain[0].y);
+
+    for (let i = 1; i < chain.length; i++) {
+        ctx.lineTo(chain[i].x, chain[i].y);
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#8c5b12';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Draw the main gold surface
+    ctx.beginPath();
+    ctx.moveTo(chain[0].x, chain[0].y);
+
+    for (let i = 1; i < chain.length; i++) {
+        ctx.lineTo(chain[i].x, chain[i].y);
+    }
+
+    const gold = ctx.createLinearGradient(0, 0, 0, 10);
+    gold.addColorStop(0, '#fff2a6');
+    gold.addColorStop(0.3, '#f5d36b');
+    gold.addColorStop(0.6, '#c58a20');
+    gold.addColorStop(1, '#ffe58a');
+
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Add a thin light reflection
+    ctx.beginPath();
+    ctx.moveTo(chain[0].x, chain[0].y - 1);
+
+    for (let i = 1; i < chain.length; i++) {
+        ctx.lineTo(chain[i].x, chain[i].y - 1);
+    }
+
+    ctx.strokeStyle = 'rgba(255, 250, 205, 0.9)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+}
+
+
+    /* =================================
+       LOCKET ANIMATION
+    ================================= */
+
+    function animateLocket() {
+
+      if (locketDropped) {
+
+        let vx =
+          (posX - oldX) * airFriction;
+
+        let vy =
+          (posY - oldY) * airFriction;
+
+        if (!isDragging) {
+
+          oldX = posX;
+          oldY = posY;
+
+          posX += vx;
+          posY += vy + gravity;
+
+          // Maximum chain reach
+
+          const dx = posX - anchorX;
+          const dy = posY - anchorY;
+
+          const distance =
+            Math.hypot(dx, dy) || 0.001;
+
+          if (distance > maxChainReach) {
+
+            const pull =
+              (distance - maxChainReach) / distance;
+
+            posX -= dx * pull * 0.85;
+            posY -= dy * pull * 0.85;
+
+          }
+
+        }
+
+        // Locket rotation
+
+        const chainAngleDeg = Math.atan2(
+          posX - anchorX,
+          posY - anchorY
+        ) * (180 / Math.PI);
+
+        const targetAngle =
+          -chainAngleDeg * 0.65 - vx * 1.1;
+
+        angVel =
+          (angVel + (targetAngle - angle) * 0.14) * 0.86;
+
+        angle += angVel;
+
+        // Position locket
+
+        locket.style.transformOrigin = '50% 34px';
+
+        locket.style.left = `${posX}px`;
+        locket.style.top = `${posY}px`;
+
+        locket.style.transform =
+          `rotate(${angle}deg)`;
+
+        // Chain attachment point
+
+        const radians = angle * Math.PI / 180;
+
+        const bailOffsetY = 12;
+
+        const bailX =
+          posX - Math.sin(radians) * bailOffsetY;
+
+        const bailY =
+          posY + Math.cos(radians) * bailOffsetY;
+
+        // Update chain strands
+
+        updateStrand(
+    leftChain,
+    anchorX - 90,
+    anchorY,
+    bailX,
+    bailY
+);
+
+updateStrand(
+    rightChain,
+    anchorX + 90,
+    anchorY,
+    bailX,
+    bailY
+);
+
+        // Draw chain
+
+        ctx.clearRect(0, 0, width, height);
+
+        drawStrand(leftChain);
+        drawStrand(rightChain);
+
+      }
+
+      requestAnimationFrame(animateLocket);
+
+    }
+
+    animateLocket();
+
+/* =================================
+   MUSIC AND FLOATING MESSAGES
+================================= */
+
+const backgroundMusic = document.getElementById('backgroundMusic');
+
+/* =================================
+   SHOOTING STARS AND WISH
+================================= */
+
+const shootingStarLayer =
+    document.getElementById('shootingStarLayer');
+
+const wishPopup =
+    document.getElementById('wishPopup');
+
+const wishMessage =
+    document.getElementById('wishMessage');
+
+let shootingStarTimer = null;
+let wishActive = false;
+let microphoneStream = null;
+let wishAudioContext = null;
+let blowAnimation = null;
+
+
+// CREATE ONE SHOOTING STAR
+
+function createShootingStar() {
+
+
+    const star = document.createElement('div');
+    star.className = 'shooting-star';
+
+    const shape = document.createElement('div');
+    shape.className = 'shooting-star-shape';
+
+    const tail = document.createElement('div');
+    tail.className = 'shooting-star-tail';
+
+    const head = document.createElement('div');
+    head.className = 'shooting-star-head';
+
+    shape.appendChild(tail);
+    shape.appendChild(head);
+    star.appendChild(shape);
+
+    star.style.left = `${Math.random() * (window.innerWidth - 100)}px`;
+    star.style.top = `${Math.random() * (window.innerHeight * 0.65)}px`;
+
+    star.addEventListener('click', (event) => {
+    event.stopPropagation();
+
+    if (wishActive) return;
+
+    wishActive = true;
+    star.remove();
+    openWish();
+});
+
+    shootingStarLayer.appendChild(star);
+
+    star.addEventListener('animationend', () => {
+        star.remove();
+    });
+}
+
+
+// START SHOOTING STARS WHEN MUSIC PLAYS
+
+function startShootingStars() {
+
+    if (shootingStarTimer) return;
+
+    createShootingStar();
+
+    shootingStarTimer = setInterval(() => {
+        createShootingStar();
+    }, 2200);
+}
+
+
+// STOP SHOOTING STARS
+
+function stopShootingStars() {
+    clearInterval(shootingStarTimer);
+    shootingStarTimer = null;
+    shootingStarLayer.innerHTML = '';
+}
+
+
+// OPEN THE WISH
+
+async function openWish() {
+
+    wishPopup.classList.add('show');
+
+    try {
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Microphone unavailable');
+        }
+
+        microphoneStream =
+            await navigator.mediaDevices.getUserMedia({
+                audio: true
+            });
+
+        wishAudioContext = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+
+        const microphone =
+            wishAudioContext.createMediaStreamSource(
+                microphoneStream
+            );
+
+        const analyser =
+            wishAudioContext.createAnalyser();
+
+        analyser.fftSize = 2048;
+
+        microphone.connect(analyser);
+
+        const audioData =
+            new Uint8Array(analyser.fftSize);
+
+        let blowingSince = 0;
+
+        function detectBlowing() {
+
+    if (!wishActive) return;
+
+    analyser.getByteTimeDomainData(audioData);
+
+            let sum = 0;
+
+            for (let i = 0; i < audioData.length; i++) {
+
+                const value = (audioData[i] - 128) / 128;
+
+                sum += value * value;
+            }
+
+            const volume = Math.sqrt(
+                sum / audioData.length
+            );
+
+            // Detect a sustained blowing sound
+
+            if (volume > 0.05) {
+
+                if (!blowingSince) {
+                    blowingSince = performance.now();
+                }
+
+                if (performance.now() - blowingSince > 450) {
+                    dissolveWish();
+                    return;
+                }
+
+            } else {
+                blowingSince = 0;
+            }
+
+            blowAnimation =
+                requestAnimationFrame(detectBlowing);
+        }
+
+        detectBlowing();
+
+    } catch (error) {
+
+        console.error('Microphone access error:', error);
+
+        wishMessage.querySelector('p').textContent =
+            'Please allow microphone access so you can blow your wish away.';
+    }
+}
+
+
+// DISSOLVE THE WISH
+
+function dissolveWish() {
+    if (!wishActive) return;
+
+    cancelAnimationFrame(blowAnimation);
+    wishMessage.classList.add('dissolving');
+
+    if (microphoneStream) {
+        microphoneStream.getTracks().forEach(track => {
+            track.stop();
+        });
+        microphoneStream = null;
+    }
+
+    if (wishAudioContext) {
+        wishAudioContext.close();
+        wishAudioContext = null;
+    }
+
+    setTimeout(() => {
+        wishPopup.classList.remove('show');
+        wishMessage.classList.remove('dissolving');
+
+        wishActive = false;
+    }, 1400);
+}
+
+let whispersTriggered = false;
+let camera3DActive = false;
+let musicPrepared = false;
+let experienceToken = 0;
+let activeLyricBatch = -1;
+
+
+const lyricBatches = [
+    {
+        lines: [
+            { text: "When the sun is coming back again", time: 1, x: "40%", y: "30%" },
+            { text: "With all the shadows in the healing of your hurts", time: 6, x: "59%", y: "39%" },
+            { text: "Let it shine on you", time: 12, x: "40%", y: "48%" },
+            { text: "Sometimes just sitting in the light will move the world", time: 17, x: "59%", y: "68%" },
+            { text: "Shine on you", time: 23, x: "30%", y: "80%" }
+        ]
+    },
+    {
+        lines: [
+            { text: "And look, look within yourself", time: 28, x: "40%", y: "30%" },
+            { text: "We are just enough to stay and it's alright", time: 36, x: "59%", y: "39%" },
+            { text: "We don't carry our rust", time: 41, x: "40%", y: "48%" },
+            { text: "It was never ours to keep around", time: 46, x: "59%", y: "68%" },
+            { text: "Ooh-ooh, ooh", time: 53, x: "30%", y: "80%" }
+        ]
+    },
+    {
+        lines: [
+            { text: "Chasing love we never knew", time: 66, x: "40%", y: "30%" },
+            { text: "Running after something sweet but it melts before you hold on", time: 73, x: "59%", y: "39%" },
+            { text: "Sympathy's not what we need to breathe and feel like we belong", time: 81, x: "40%", y: "48%" },
+            { text: "We are here, together, with cherry flavoured love inside your heart", time: 90, x: "59%", y: "68%" }
+        ]
+    },
+    {
+        lines: [
+            { text: "Ooh-ooh, ooh", time: 97, x: "40%", y: "30%" },
+            { text: "Ooh-ooh, ooh", time: 105, x: "59%", y: "39%" },
+    ]
+    }
+           
+];
+
+    
+
+
+/* =================================
+   WAIT FUNCTION
+================================= */
+
+function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+
+/* =================================
+   PREPARE MUSIC
+================================= */
+
+function prepareMusicOnGesture() {
+    backgroundMusic.pause();
+    backgroundMusic.currentTime = 0;
+    backgroundMusic.muted = true;
+
+    musicPrepared = false;
+
+    console.log("Preparing music...");
+
+    backgroundMusic.play()
+        .then(() => {
+            musicPrepared = true;
+            console.log("Music successfully prepared!");
+        })
+        .catch(error => {
+            musicPrepared = false;
+            console.error("Music preparation failed:", error);
+        });
+}
+
+
+/* =================================
+   CREATE FLOATING MESSAGE
+================================= */
+
+function createFloatingMessage(text, className, settings = {}) {
+
+    const el = document.createElement('div');
+
+    el.className = `whisper-word ${className}`;
+    el.textContent = text;
+
+    el.style.left = settings.x ?? '50%';
+    el.style.top = settings.y ?? '50%';
+
+    el.style.fontSize = `${settings.size ?? 10}px`;
+    el.style.filter = `blur(${settings.blur ?? 0}px)`;
+    el.style.opacity = settings.opacity ?? '0.95';
+
+    el.style.setProperty('--z', `${settings.z ?? 0}px`);
+
+    spacePlane.appendChild(el);
+
+    return el;
+}
+
+
+/* =================================
+   PERSONAL MESSAGES
+================================= */
+
+let nextLyricLine = 0;
+
+function updateLyrics() {
+
+    const currentTime = backgroundMusic.currentTime;
+
+    // Find the current lyric group
+    let currentBatchIndex = -1;
+
+    for (let i = 0; i < lyricBatches.length; i++) {
+
+        if (currentTime >= lyricBatches[i].lines[0].time) {
+            currentBatchIndex = i;
+        }
+    }
+
+    if (currentBatchIndex === -1) return;
+
+    // Detect when the next group starts
+    if (currentBatchIndex !== activeLyricBatch) {
+
+        // Dissolve all previous lyrics simultaneously
+        const previousLyrics =
+            spacePlane.querySelectorAll('.lyric-word');
+
+        previousLyrics.forEach(lyric => {
+
+            lyric.classList.add('dissolve');
+
+            setTimeout(() => {
+                lyric.remove();
+            }, 1200);
+
+        });
+
+        activeLyricBatch = currentBatchIndex;
+        nextLyricLine = 0;
+    }
+
+    const currentBatch = lyricBatches[activeLyricBatch];
+
+    // Display lyrics individually according to their timestamps
+    while (nextLyricLine < currentBatch.lines.length) {
+
+        const line = currentBatch.lines[nextLyricLine];
+
+        if (currentTime < line.time) break;
+
+        createFloatingMessage(
+            line.text,
+            'lyric-word',
+            {
+                x: line.x,
+                y: line.y
+            }
+        );
+
+        nextLyricLine++;
+    }
+}
+
+
+
+/* =================================
+   START MUSIC EXPERIENCE
+================================= */
+
+async function startMusicExperience() {
+
+    if (whispersTriggered) return;
+
+    whispersTriggered = true;
+
+    const token = ++experienceToken;
+    activeLyricBatch = -1;
+nextLyricLine = 0;
+
+    // Show all personal messages first
+   
+
+    // Make sure the audio was prepared
+    if (!musicPrepared) {
+        console.log("Music was not prepared. Playback may be blocked.");
+        whispersTriggered = false;
+        return;
+    }
+
+    // Start the song from the beginning
+backgroundMusic.currentTime = 0;
+
+// Show the whisper space
+whisperSpace.classList.add('active');
+whisperSpace.classList.remove('temporarily-hidden');
+
+// Synchronize lyrics with the song
+backgroundMusic.ontimeupdate = updateLyrics;
+
+    // Handle the end of the song
+    backgroundMusic.onended = () => {
+      stopShootingStars();
+
+        const remainingWords =
+            spacePlane.querySelectorAll('.lyric-word');
+
+        remainingWords.forEach(word => {
+    word.classList.add('dissolve');
+}); 
+
+        setTimeout(() => {
+
+    if (token !== experienceToken) return;
+
+    whisperSpace.classList.remove('active');
+    spacePlane.innerHTML = '';
+
+    activeLyricBatch = -1;
+    musicPrepared = false;
+
+    backgroundMusic.ontimeupdate = null;
+    backgroundMusic.onended = null;
+
+    // START AUTOMATIC SELFIE
+    startSelfieCapture();
+
+}, 2100);
+    };
+
+   // Make the music audible
+backgroundMusic.muted = false;
+
+// Start shooting stars with the song
+startShootingStars();
+
+updateLyrics();
+
+    console.log("Music and lyrics started!");
+}
+
+
+
+
+
+/* =================================
+   CLOSE LOCKET / STOP EXPERIENCE
+================================= */
+
+  
+/* =================================
+   3D CAMERA
+================================= */
+
+function activate3DCamera() {
+
+    if (camera3DActive) return;
+
+    camera3DActive = true;
+
+    cameraRig.style.transition =
+        'transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)';
+
+    cameraRig.style.transform =
+        'scale(1.35) rotateX(6deg) rotateY(-8deg)';
+
+    function update3DPerspective(clientX, clientY) {
+
+        const nx = (clientX / window.innerWidth - 0.5) * 2;
+        const ny = (clientY / window.innerHeight - 0.5) * 2;
+
+        const rotY = nx * 12;
+        const rotX = -ny * 10;
+
+        cameraRig.style.transition = 'transform 0.35s ease-out';
+
+        cameraRig.style.transform =
+            `scale(1.35) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+
+        spacePlane.style.transform =
+            `rotateX(26deg) rotateY(${rotY * 0.6}deg) translateY(-4%) translateZ(20px)`;
+
+    }
+
+    window.addEventListener('mousemove', e => {
+        update3DPerspective(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('touchmove', e => {
+
+        if (e.touches.length > 0) {
+            update3DPerspective(
+                e.touches[0].clientX,
+                e.touches[0].clientY
+            );
+        }
+
+    }, { passive: true });
+
+}
+/* =================================
+   LOVE LETTER INTERACTION
+================================= */
+
+const letterPeek = document.getElementById('letterPeek');
+const letterModal = document.getElementById('letterModal');
+const closeLetter = document.getElementById('closeLetter');
+const letterText = document.getElementById('letterText');
+const skipTyping = document.getElementById('skipTyping');
+
+const letterMessage = `
+Merry Christmas, my babi! 🎄💖
+Sorry kasi late ko to nasend sayo :<
+Four Days ko 'to ginawa kasi ang hirap ng positioning.
+
+Anyways, yung kanta pala na ginamit ko.
+Andami kong kanta na gusto i dedicate sayo but when i first heard this song,
+naaalala ko yung moments natin, nagtatawanan, nagbibiruan, and it feels like everything is just right🥺
+I felt peace whenever i hear this song just like how i feel whenever i'm with you.
+Thank you for being so gentle to me :<
+
+The meaning of this song is about healing, belonging, and finding real warmth in love even when it isn't 
+guaranteed to last forever (i searched it lol).
+I know na walang kasiguraduhan sa love, but i promise na kahit anong mangyari, i'll always be here for you 
+and i'll never leave you and always remember that i'm always by your side supporting you in every dreams and goals you have. 
+
+Merry Christmas ulit babi! i love you so much and i hope you like this little gift i made for you :<
+
+
+PS. Halaaaa may shooting star! close mo ung pendant and hulihin mo then make a wish! TAPUSIN MO UNG SONG!
+
+
+`;
+
+let typingTimer = null;
+let typingIndex = 0;
+
+function openLetter() {
+
+    letterModal.classList.add('show');
+
+    clearInterval(typingTimer);
+
+    letterText.textContent = '';
+    typingIndex = 0;
+
+    skipTyping.style.display = 'block';
+
+    typingTimer = setInterval(() => {
+
+        if (typingIndex < letterMessage.length) {
+
+            letterText.textContent += letterMessage.charAt(typingIndex);
+            typingIndex++;
+
+        } else {
+
+            clearInterval(typingTimer);
+            skipTyping.style.display = 'none';
+
+        }
+
+    }, 35);
+}
+
+// Prevent the letter click from triggering locket dragging
+
+letterPeek.addEventListener('pointerdown', (event) => {
+    event.stopPropagation();
+});
+
+letterPeek.addEventListener('click', (event) => {
+    event.stopPropagation();
+    openLetter();
+});
+
+// Skip typing animation
+
+skipTyping.addEventListener('click', () => {
+
+    clearInterval(typingTimer);
+
+    letterText.textContent = letterMessage;
+    skipTyping.style.display = 'none';
+
+});
+
+// Close the letter
+
+function hideLetter() {
+
+    letterModal.classList.remove('show');
+    clearInterval(typingTimer);
+
+}
+
+closeLetter.addEventListener('click', hideLetter);
+
+// Close when clicking outside the paper
+
+letterModal.addEventListener('click', (event) => {
+
+    if (event.target === letterModal) {
+        hideLetter();
+    }
+
+});
+
+  </script>
+<!-- CAMERA AND MICROPHONE CONSENT -->
+
+
+</body>
+</html>
